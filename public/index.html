@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alcohol Label Verification App</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 600px;
+      width: 100%;
+      padding: 40px;
+    }
+
+    h1 {
+      color: #333;
+      margin-bottom: 10px;
+      font-size: 28px;
+    }
+
+    .subtitle {
+      color: #666;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+
+    .upload-area {
+      border: 2px dashed #667eea;
+      border-radius: 8px;
+      padding: 40px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-bottom: 20px;
+    }
+
+    .upload-area:hover {
+      background: #f8f9ff;
+      border-color: #764ba2;
+    }
+
+    .upload-area.dragover {
+      background: #f0f2ff;
+      border-color: #764ba2;
+    }
+
+    .upload-area input {
+      display: none;
+    }
+
+    .upload-text {
+      color: #667eea;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+
+    .upload-hint {
+      color: #999;
+      font-size: 13px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .results {
+      margin-top: 30px;
+      display: none;
+    }
+
+    .results.show {
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .status-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 15px;
+      font-size: 20px;
+    }
+
+    .status-badge.verified {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-badge.warning {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .result-title {
+      flex: 1;
+    }
+
+    .result-title h2 {
+      color: #333;
+      margin-bottom: 5px;
+    }
+
+    .confidence {
+      color: #666;
+      font-size: 14px;
+    }
+
+    .field-group {
+      margin-bottom: 20px;
+    }
+
+    .field-group h3 {
+      color: #667eea;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field {
+      background: #f8f9ff;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-radius: 6px;
+      border-left: 3px solid #667eea;
+    }
+
+    .field-label {
+      color: #666;
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .field-value {
+      color: #333;
+      font-size: 14px;
+      word-break: break-word;
+    }
+
+    .field-value.missing {
+      color: #999;
+      font-style: italic;
+    }
+
+    .issues {
+      background: #fff3cd;
+      border: 1px solid #ffc107;
+      border-radius: 6px;
+      padding: 15px;
+      margin-bottom: 15px;
+    }
+
+    .issues h4 {
+      color: #856404;
+      margin-bottom: 10px;
+    }
+
+    .issue-item {
+      color: #856404;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .issue-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .issue-icon {
+      margin-right: 8px;
+    }
+
+    .loading {
+      display: none;
+      text-align: center;
+      color: #667eea;
+    }
+
+    .loading.show {
+      display: block;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .error {
+      background: #f8d7da;
+      border: 1px solid #f5c6cb;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 6px;
+      margin-top: 20px;
+      display: none;
+    }
+
+    .error.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🍷 Alcohol Label Verification</h1>
+    <p class="subtitle">AI-powered TTB compliance checking</p>
+
+    <form id="uploadForm">
+      <div class="upload-area" id="uploadArea">
+        <input type="file" id="labelInput" accept="image/jpeg,image/png,image/webp">
+        <div class="upload-text">Click to upload or drag and drop</div>
+        <div class="upload-hint">JPEG, PNG, or WebP • Max 5MB</div>
+      </div>
+      <button type="submit" id="submitBtn">Verify Label</button>
+    </form>
+
+    <div class="loading" id="loading">
+      <div class="spinner"></div>
+      <div>Analyzing label...</div>
+    </div>
+
+    <div class="error" id="error"></div>
+
+    <div class="results" id="results">
+      <div class="result-header">
+        <div class="status-badge" id="statusBadge">✓</div>
+        <div class="result-title">
+          <h2 id="statusTitle">Verified</h2>
+          <div class="confidence">
+            Confidence: <span id="confidence">95%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <h3>Extracted Fields</h3>
+        <div id="fieldsContainer"></div>
+      </div>
+
+      <div id="issuesContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const uploadArea = document.getElementById('uploadArea');
+    const labelInput = document.getElementById('labelInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const loading = document.getElementById('loading');
+    const results = document.getElementById('results');
+    const error = document.getElementById('error');
+
+    // File upload handling
+    uploadArea.addEventListener('click', () => labelInput.click());
+    
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', () => {
+      uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('dragover');
+      labelInput.files = e.dataTransfer.files;
+    });
+
+    labelInput.addEventListener('change', () => {
+      if (labelInput.files.length > 0) {
+        uploadArea.style.background = '#f0f2ff';
+        uploadArea.querySelector('.upload-text').textContent = labelInput.files[0].name;
+      }
+    });
+
+    // Form submission
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!labelInput.files.length) {
+        showError('Please select a file');
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('label', labelInput.files[0]);
+
+      loading.classList.add('show');
+      error.classList.remove('show');
+      results.classList.remove('show');
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/verify-label', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Verification failed');
+        }
+
+        displayResults(data);
+      } catch (err) {
+        showError(err.message);
+      } finally {
+        loading.classList.remove('show');
+        submitBtn.disabled = false;
+      }
+    });
+
+    function showError(message) {
+      error.textContent = message;
+      error.classList.add('show');
+    }
+
+    function displayResults(data) {
+      results.classList.add('show');
+
+      // Update status
+      const statusBadge = document.getElementById('statusBadge');
+      const statusTitle = document.getElementById('statusTitle');
+      const confidence = document.getElementById('confidence');
+
+      if (data.verified) {
+        statusBadge.classList.add('verified');
+        statusBadge.classList.remove('warning');
+        statusBadge.textContent = '✓';
+        statusTitle.textContent = 'Verified';
+      } else {
+        statusBadge.classList.remove('verified');
+        statusBadge.classList.add('warning');
+        statusBadge.textContent = '⚠';
+        statusTitle.textContent = 'Issues Found';
+      }
+
+      confidence.textContent = Math.round(data.confidence * 100) + '%';
+
+      // Display fields
+      const fieldsContainer = document.getElementById('fieldsContainer');
+      fieldsContainer.innerHTML = '';
+
+      for (const [key, value] of Object.entries(data.extractedFields)) {
+        const field = document.createElement('div');
+        field.className = 'field' + (value ? '' : ' missing');
+
+        const label = document.createElement('div');
+        label.className = 'field-label';
+        label.textContent = formatLabel(key);
+
+        const fieldValue = document.createElement('div');
+        fieldValue.className = 'field-value' + (value ? '' : ' missing');
+        fieldValue.textContent = value || 'Not found';
+
+        field.appendChild(label);
+        field.appendChild(fieldValue);
+        fieldsContainer.appendChild(field);
+      }
+
+      // Display issues
+      const issuesContainer = document.getElementById('issuesContainer');
+      issuesContainer.innerHTML = '';
+
+      if (data.issues && data.issues.length > 0) {
+        const issuesDiv = document.createElement('div');
+        issuesDiv.className = 'issues';
+        issuesDiv.innerHTML = '<h4>⚠️ Issues Detected</h4>';
+
+        const list = document.createElement('div');
+        data.issues.forEach(issue => {
+          const item = document.createElement('div');
+          item.className = 'issue-item';
+          item.innerHTML = `<span class="issue-icon">•</span>${issue.message}`;
+          list.appendChild(item);
+        });
+
+        issuesDiv.appendChild(list);
+        issuesContainer.appendChild(issuesDiv);
+      }
+    }
+
+    function formatLabel(key) {
+      const labels = {
+        brandName: 'Brand Name',
+        classType: 'Class/Type',
+        alcoholContent: 'Alcohol Content',
+        netContents: 'Net Contents',
+        bottlerInfo: 'Bottler Information',
+        countryOfOrigin: 'Country of Origin',
+        governmentWarning: 'Government Warning'
+      };
+      return labels[key] || key;
+    }
+  </script>
+</body>
+</html>
